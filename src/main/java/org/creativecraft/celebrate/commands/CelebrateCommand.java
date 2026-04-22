@@ -2,7 +2,9 @@ package org.creativecraft.celebrate.commands;
 
 import co.aikar.commands.BaseCommand;
 import co.aikar.commands.annotation.*;
-import de.themoep.minedown.MineDown;
+import de.themoep.minedown.adventure.MineDown;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -11,17 +13,19 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.creativecraft.celebrate.Celebrate;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 @CommandAlias("celebrate")
 @Description("Create a beautiful firework show in seconds.")
 public class CelebrateCommand extends BaseCommand {
-    private BukkitRunnable fireworkShow;
+
+    private final AtomicReference<ScheduledTask> fireworkShow = new AtomicReference<>();
 
     @Dependency
     private Celebrate plugin;
@@ -35,14 +39,14 @@ public class CelebrateCommand extends BaseCommand {
     @Description("Display the Celebrate help.")
     public void onHelpCommand(CommandSender player) {
         for (String s : plugin.getConfig().getStringList("locale.commands.help")) {
-            player.spigot().sendMessage(
+            player.sendMessage(
                 MineDown.parse(s)
             );
         }
     }
 
     /**
-     * Start the fireworks show.
+     * Start the firework show.
      *
      * @param player   The command sender.
      * @param duration The duration in seconds.
@@ -83,7 +87,7 @@ public class CelebrateCommand extends BaseCommand {
             return;
         }
 
-        if (this.fireworkShow != null) {
+        if (this.fireworkShow.get() != null) {
             plugin.message(
                 player,
                 plugin.getConfig().getString("locale.commands.start.running")
@@ -100,34 +104,33 @@ public class CelebrateCommand extends BaseCommand {
             }
         }
 
-        this.fireworkShow = new BukkitRunnable() {
-            int i = duration;
+        AtomicInteger remaining = new AtomicInteger(duration);
 
-            @Override
-            public void run()
-            {
-                boolean firework = plugin.createFirework();
+        ScheduledTask task = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, scheduledTask -> {
+            boolean firework = plugin.createFirework();
 
-                if (i <= 0 || !firework) {
-                    this.cancel();
-                    CelebrateCommand.this.fireworkShow = null;
+            if (remaining.get() <= 0 || !firework) {
+                scheduledTask.cancel();
+                this.fireworkShow.compareAndSet(scheduledTask, null);
 
-                    if (!firework) {
-                        plugin.message(player, plugin.getConfig().getString("locale.commands.start.failed"));
-                    }
-
-                    return;
+                if (!firework) {
+                    plugin.message(player, plugin.getConfig().getString("locale.commands.start.failed"));
                 }
 
-                i--;
+                return;
             }
-        };
 
-        this.fireworkShow.runTaskTimer(plugin, 20L, 20L);
+            remaining.decrementAndGet();
+        }, 20L, 20L);
+
+        // Atomically install the task; if another caller beat us to it, cancel ours.
+        if (!this.fireworkShow.compareAndSet(null, task)) {
+            task.cancel();
+        }
     }
 
     /**
-     * Stop the fireworks show.
+     * Stop the firework show.
      *
      * @param player The command sender.
      */
@@ -135,19 +138,20 @@ public class CelebrateCommand extends BaseCommand {
     @CommandPermission("celebrate.start")
     @Description("Stop the firework show.")
     public void onStopCommand(CommandSender player) {
-        if (this.fireworkShow == null) {
+        ScheduledTask task = this.fireworkShow.getAndSet(null);
+
+        if (task == null) {
             plugin.message(player,  plugin.getConfig().getString("locale.commands.stop.not-running"));
             return;
         }
 
         plugin.message(player, plugin.getConfig().getString("locale.commands.stop.success"));
 
-        this.fireworkShow.cancel();
-        this.fireworkShow = null;
+        task.cancel();
     }
 
     /**
-     * Retrieve a fireworks gun.
+     * Retrieve a firework gun.
      *
      * @param player The command sender.
      */
@@ -202,7 +206,7 @@ public class CelebrateCommand extends BaseCommand {
     @CommandPermission("celebrate.admin")
     @Description("List the stored firework locations.")
     public void onListCommand(CommandSender player) {
-        List<String> keys = new ArrayList<String>();
+        List<String> keys = new ArrayList<>();
 
         for (String key : plugin.getCelebrateData().getCelebrateData().getKeys(false)) {
             Location loc = plugin.getCelebrateData().getCelebrateData().getLocation(key);
@@ -212,7 +216,7 @@ public class CelebrateCommand extends BaseCommand {
             }
 
             String location = loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ();
-            String coords = location.replaceAll(" ", ", ") + " (" + loc.getWorld().getName() + ")";
+            String coords = location.replace(" ", ", ") + " (" + loc.getWorld().getName() + ")";
 
             keys.add(
                 String

@@ -13,12 +13,13 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.creativecraft.celebrate.Celebrate;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public class FireworkGunListener implements Listener {
+
     private final Celebrate plugin;
-    HashMap<String, Long> Cooldowns = new HashMap<String, Long>();
+    private final ConcurrentHashMap<String, Long> Cooldowns = new ConcurrentHashMap<>();
 
     /**
      * Initialize the celebrate listener.
@@ -79,7 +80,7 @@ public class FireworkGunListener implements Listener {
             return;
         }
 
-        Firework firework = (Firework) player.getWorld().spawnEntity(player.getLocation(), EntityType.FIREWORK);
+        Firework firework = (Firework) player.getWorld().spawnEntity(player.getLocation(), EntityType.FIREWORK_ROCKET);
         FireworkMeta fireworkMeta = firework.getFireworkMeta();
         FireworkEffect fireworkEffect = plugin.buildFirework().build();
 
@@ -94,7 +95,7 @@ public class FireworkGunListener implements Listener {
     }
 
     /**
-     * Determine if the current players gun is on cooldown.
+     * Determine if the current players' gun is on cooldown.
      *
      * @param  player The player.
      * @return boolean
@@ -127,7 +128,7 @@ public class FireworkGunListener implements Listener {
     }
 
     /**
-     * Activate the current players gun cooldown.
+     * Activate the current players' gun cooldown.
      *
      * @param player The player.
      */

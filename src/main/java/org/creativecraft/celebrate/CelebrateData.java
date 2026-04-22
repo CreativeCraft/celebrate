@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 
 public class CelebrateData {
+
     private final Celebrate plugin;
     private FileConfiguration celebrateData;
     private File celebrateDataFile;
@@ -31,7 +32,7 @@ public class CelebrateData {
         try {
             celebrateData.load(celebrateDataFile);
         } catch (Exception e) {
-            //
+            // Ignore this instance.
         }
     }
 

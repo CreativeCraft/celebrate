@@ -12,6 +12,7 @@ import com.sk89q.worldguard.session.SessionManager;
 import org.bukkit.entity.Player;
 
 public class WorldGuardIntegration {
+
     /**
      * Retrieve the WorldGuard instance.
      *
@@ -31,7 +32,7 @@ public class WorldGuardIntegration {
             StateFlag flag = new StateFlag("firework-gun", true);
             registry.register(flag);
         } catch (FlagConflictException e) {
-            //
+            // Ignore this instance
         }
     }
 
