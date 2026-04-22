@@ -1,5 +1,5 @@
 plugins {
-  id 'com.github.johnrengelman.shadow' version '8.1.1'
+  id 'com.gradleup.shadow' version '9.4.1'
   id 'java'
 }
 
@@ -7,13 +7,19 @@ group = 'org.creativecraft'
 version = '1.0.8'
 
 java {
-  sourceCompatibility = JavaVersion.VERSION_16
-  targetCompatibility = JavaVersion.VERSION_16
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+}
+
+compileJava {
+  options.compilerArgs += ['-parameters']
+  options.encoding = 'UTF-8'
 }
 
 repositories {
   mavenCentral()
-  maven { url = 'https://hub.spigotmc.org/nexus/content/repositories/public/' }
+  maven { url = 'https://repo.papermc.io/repository/maven-public/' }
   maven { url = 'https://oss.sonatype.org/content/groups/public/' }
   maven { url = 'https://repo.aikar.co/content/groups/aikar/' }
   maven { url = 'https://repo.minebench.de/' }
@@ -21,11 +27,12 @@ repositories {
 }
 
 dependencies {
-  compileOnly 'org.spigotmc:spigot-api:1.18-R0.1-SNAPSHOT'
-  compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.0'
-  implementation 'co.aikar:acf-bukkit:0.5.1-SNAPSHOT'
-  implementation 'de.themoep:minedown:1.7.1-SNAPSHOT'
-  implementation 'org.bstats:bstats-bukkit-lite:1.8'
+  compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+  compileOnly 'com.sk89q.worldguard:worldguard-bukkit:7.0.16'
+
+  implementation 'co.aikar:acf-paper:0.5.1-SNAPSHOT'
+  implementation 'de.themoep:minedown-adventure:1.7.4-SNAPSHOT'
+  implementation 'org.bstats:bstats-bukkit:3.2.1'
 }
 
 shadowJar {

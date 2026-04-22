@@ -2,8 +2,9 @@ package org.creativecraft.celebrate;
 
 import co.aikar.commands.MessageType;
 import co.aikar.commands.BukkitCommandManager;
-import de.themoep.minedown.MineDown;
-import org.bstats.bukkit.MetricsLite;
+import de.themoep.minedown.adventure.MineDown;
+import org.bstats.bukkit.Metrics;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
@@ -23,6 +24,7 @@ import java.util.Random;
 import java.util.Set;
 
 public final class Celebrate extends JavaPlugin {
+
     private BukkitCommandManager commandManager;
     private CelebrateData celebrateData;
     private WorldGuardIntegration worldGuard;
@@ -37,12 +39,12 @@ public final class Celebrate extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new FireworkGunListener(this), this);
 
-        new MetricsLite(this, 11847);
+        new Metrics(this, 11847);
     }
 
     @Override
     public void onDisable() {
-        //
+        // Ignore this instance.
     }
 
     @Override
@@ -88,8 +90,8 @@ public final class Celebrate extends JavaPlugin {
      * Register the plugin config.
      */
     public void registerConfig() {
-        ArrayList<String> lore = new ArrayList<String>();
-        ArrayList<String> help = new ArrayList<String>();
+        ArrayList<String> lore = new ArrayList<>();
+        ArrayList<String> help = new ArrayList<>();
 
         help.add("&a&m+&8&m--------------------&a&l Cele&fbrate &8&m--------------------&a&m+");
         help.add("&8➝&a /celebrate start &f<duration> [message] &7–&f Start the firework show with an optional server-wide message.");
@@ -176,7 +178,7 @@ public final class Celebrate extends JavaPlugin {
      * @param value  The message value.
      */
     public void message(CommandSender sender, String value) {
-        sender.spigot().sendMessage(
+        sender.sendMessage(
             MineDown.parse(getConfig().getString("locale.prefix") + " " + value)
         );
     }
@@ -196,6 +198,8 @@ public final class Celebrate extends JavaPlugin {
             return false;
         }
 
+        int maxPower = getConfig().getInt("fireworks.max-power", 3);
+
         for (String key : getFireworks()) {
             Location location = getCelebrateData().getCelebrateData().getLocation(key);
 
@@ -203,15 +207,17 @@ public final class Celebrate extends JavaPlugin {
                 continue;
             }
 
-            Firework firework = (Firework) location.getWorld().spawnEntity(location, EntityType.FIREWORK);
-            FireworkMeta fireworkMeta = firework.getFireworkMeta();
-            FireworkEffect fireworkEffect = buildFirework().build();
+            Bukkit.getRegionScheduler().run(this, location, task -> {
+                Firework firework = (Firework) location.getWorld().spawnEntity(location, EntityType.FIREWORK_ROCKET);
+                FireworkMeta fireworkMeta = firework.getFireworkMeta();
+                FireworkEffect fireworkEffect = buildFirework().build();
 
-            fireworkMeta.clearEffects();
-            fireworkMeta.addEffect(fireworkEffect);
-            fireworkMeta.setPower(new Random().nextInt(getConfig().getInt("fireworks.max-power", 3)));
+                fireworkMeta.clearEffects();
+                fireworkMeta.addEffect(fireworkEffect);
+                fireworkMeta.setPower(new Random().nextInt(Math.max(1, maxPower)));
 
-            firework.setFireworkMeta(fireworkMeta);
+                firework.setFireworkMeta(fireworkMeta);
+            });
         }
 
         return true;
